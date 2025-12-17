@@ -1,0 +1,80 @@
+import { DEFAULT_COMMANDS, DEFAULT_EQUATION, DEFAULT_THEMES } from './config.js';
+import { mustGetById } from './dom.js';
+import { initCommands } from './commands.js';
+import { initRenderer } from './render.js';
+import { initSelection } from './selection.js';
+import { initShortcuts } from './shortcuts.js';
+import { initThemes } from './themes.js';
+import { initCtrlClickNavigate } from './navigate.js';
+import { initOnboarding } from './onboarding.js';
+import { initToast } from './toast.js';
+import { initSessions } from './sessions.js';
+import { loadAppState, persistAppState } from './storage.js';
+
+const defaults = {
+  themes: [...DEFAULT_THEMES],
+  currentThemeId: DEFAULT_THEMES[0]?.id ?? 'dark',
+  commands: DEFAULT_COMMANDS,
+  content: DEFAULT_EQUATION, // legacy fallback for migration
+};
+
+const state = loadAppState(defaults);
+const persist = () => persistAppState(state);
+
+let renderer = null;
+
+const commands = initCommands({
+  state,
+  persist,
+  onCommandsChanged: () => renderer?.renderNow?.(),
+});
+
+renderer = initRenderer({
+  initialContent: state.sessions?.find((s) => s.id === state.activeSessionId)?.content ?? '',
+  onContentChanged: null,
+  getCommandsBlock: () => commands.getCommandsBlock(),
+});
+
+const toast = initToast();
+
+const selection = initSelection({
+  toast,
+});
+
+const sessions = initSessions({
+  state,
+  persist,
+  renderer,
+});
+
+// Persist content into the currently active session.
+renderer.editor.addEventListener('input', () => {
+  sessions.updateActiveContent(renderer.editor.value);
+});
+
+const themes = initThemes({
+  state,
+  persist,
+  onThemeApplied: () => renderer.renderNow(),
+});
+
+const colorPanelEl = mustGetById('color-panel');
+
+const onboarding = initOnboarding({ toast });
+
+initShortcuts({
+  editor: renderer.editor,
+  commands,
+  selection,
+  themes,
+  colorPanelEl,
+  onboarding,
+  sessions,
+});
+
+initCtrlClickNavigate({
+  editor: renderer.editor,
+  output: mustGetById('output'),
+});
+
+

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<!-- LaTeX Slides (modularized, shares code with index.html) -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LaTeX Slides</title>
+
+    <link rel="stylesheet" href="./css/app.css" />
+
+    <!-- External dependencies (kept as CDN for zero-build workflow) -->
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dom-to-image-more@3/dist/dom-to-image-more.min.js"></script>
+  </head>
+  <body>
+    <div id="onboarding">
+      <div class="card">
+        <div class="title">Board‑Tex</div>
+        <div class="subtitle">
+          Quick controls (dismisses on first click/keypress). Press <kbd>H</kbd> anytime to reopen this help.
+        </div>
+        <ul>
+          <li><kbd>Shift</kbd>+<kbd>Enter</kbd> cycle sessions (tabs)</li>
+          <li><kbd>Tab</kbd> toggle editor</li>
+          <li><kbd>S</kbd> selection mode → drag to copy PNG</li>
+          <li><kbd>C</kbd> commands panel (\newcommand)</li>
+          <li><kbd>Ctrl</kbd>+<kbd>1</kbd>…<kbd>9</kbd> switch themes</li>
+          <li><kbd>Right‑click</kbd> a theme to edit; drag to 🗑️ to delete</li>
+          <li><kbd>Ctrl</kbd>+<kbd>Click</kbd> inside the editor to scroll the board to that position</li>
+          <li>Quantum circuits: write <kbd>:::quantikz</kbd> blocks in the editor</li>
+          <li><kbd>Esc</kbd> closes panels / selection</li>
+        </ul>
+        <div class="actions">
+          <button class="btn" id="onboarding-close" type="button">Got it</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="sessions"></div>
+
+    <div id="themes"></div>
+
+    <div id="color-panel">
+      <h3>Edit Theme</h3>
+      <div class="color-row">
+        <label>Text</label>
+        <input type="color" id="picker-text" value="#ffffff" />
+      </div>
+      <div class="color-row">
+        <label>Background</label>
+        <input type="color" id="picker-bg" value="#000000" />
+      </div>
+      <div class="panel-buttons">
+        <button class="panel-btn cancel" id="theme-cancel" type="button">
+          Cancel
+        </button>
+        <button class="panel-btn delete" id="delete-btn" type="button">
+          Delete
+        </button>
+        <button class="panel-btn save" id="theme-save" type="button">Save</button>
+      </div>
+    </div>
+
+    <div id="commands-panel">
+      <h3>Custom LaTeX Commands</h3>
+      <p>Define your own \newcommand macros. They'll be available in your equations.</p>
+      <textarea
+        id="commands-textarea"
+        placeholder="Example:
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\bra}[1]{\langle #1 |}
+\newcommand{\ket}[1]{| #1 \rangle}"
+      ></textarea>
+      <div class="panel-buttons">
+        <button class="panel-btn cancel" id="commands-close" type="button">
+          Close
+        </button>
+        <button class="panel-btn save" id="commands-save" type="button">
+          Save &amp; Apply
+        </button>
+      </div>
+    </div>
+
+    <div id="trash-zone">🗑️</div>
+    <div id="drag-ghost"></div>
+
+    <div id="output"></div>
+
+    <textarea
+      id="editor"
+      class="hidden"
+      placeholder="Type LaTeX here... (e.g. \ket{\psi} = \alpha\ket{0} + \beta\ket{1})"
+    ></textarea>
+
+    <div id="toast" class="toast hidden" aria-live="polite"></div>
+
+    <div id="select-overlay">
+      <div id="select-box"></div>
+      <div id="select-hint">Drag to select area, then release to copy</div>
+    </div>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

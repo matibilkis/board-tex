@@ -1,0 +1,573 @@
+/* Board-Tex / LaTeX Slides - Styles extracted from inline <style> in index.html
+   Keep this file as the single source of truth for styling across pages. */
+
+/* ============================================
+   GLOBAL STYLES
+   ============================================ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  font-family: system-ui, sans-serif;
+  transition: background 0.3s, color 0.3s;
+}
+
+body {
+  /* Ensure long content scrolls naturally */
+  overflow-y: auto;
+}
+
+/* ============================================
+   ONBOARDING OVERLAY (Hydra-style)
+   ============================================ */
+#onboarding {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(2px);
+}
+
+#onboarding.hidden {
+  display: none;
+}
+
+#onboarding .card {
+  width: min(720px, 92vw);
+  border-radius: 12px;
+  background: rgba(20, 20, 20, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  padding: 18px 18px 14px 18px;
+}
+
+#onboarding .title {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+
+#onboarding .subtitle {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 13px;
+  line-height: 1.4;
+  margin-bottom: 12px;
+}
+
+#onboarding ul {
+  margin-left: 18px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#onboarding kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.35);
+  color: rgba(255, 255, 255, 0.95);
+}
+
+#onboarding .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+#onboarding .btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border-radius: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+#onboarding .btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* ============================================
+   OUTPUT AREA - Main equation display
+   ============================================ */
+#output {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  /* Top-align so the board doesn't "jump to center" as content grows */
+  justify-content: flex-start;
+  align-items: center;
+  padding: 2rem;
+  font-size: 2em;
+  width: 100%;
+}
+
+/* ============================================
+   QUANTUM CIRCUITS (SVG blocks)
+   ============================================ */
+.circuit-block {
+  margin: 14px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.circuit-svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.circuit-error {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 120, 120, 0.35);
+  background: rgba(255, 70, 70, 0.12);
+  color: rgba(255, 220, 220, 0.95);
+  font-size: 13px;
+  max-width: min(820px, 92vw);
+}
+
+/* ============================================
+   EDITOR - Toggleable LaTeX input panel
+   ============================================ */
+#editor {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 200px;
+  background: rgba(30, 30, 30, 0.95);
+  color: #0f0;
+  font-family: 'Fira Code', 'Consolas', monospace;
+  font-size: 16px;
+  padding: 1rem;
+  border: none;
+  border-top: 2px solid #333;
+  resize: none;
+  outline: none;
+  transition: transform 0.3s ease;
+}
+
+#editor.hidden {
+  transform: translateY(100%);
+}
+
+/* ============================================
+   THEME BUTTONS - Color palette switcher
+   ============================================ */
+#themes {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 8px;
+  opacity: 0.3;
+  transition: opacity 0.3s;
+  z-index: 100;
+  align-items: center;
+}
+
+#sessions {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  z-index: 120;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+  max-width: calc(100vw - 140px); /* leave room for themes on the right */
+  overflow: auto hidden;
+  padding-bottom: 2px;
+}
+
+#sessions:hover { opacity: 1; }
+
+.session-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.session-tab.active {
+  border-color: rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.session-tab .close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.2);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.session-tab .close:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.session-add {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.92);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.session-add:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+#themes:hover { opacity: 1; }
+
+.theme-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 1.5px solid #666;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transform: rotate(20deg);
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.theme-btn .label-t,
+.theme-btn .label-b {
+  position: absolute;
+  font-size: 9px;
+  font-weight: 600;
+  opacity: 0.5;
+  transform: rotate(-20deg);
+  pointer-events: none;
+}
+
+.theme-btn .label-t { left: 4px; }
+.theme-btn .label-b { right: 4px; }
+
+.theme-btn:hover {
+  transform: rotate(20deg) scale(1.12);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+  border-color: #999;
+}
+
+.theme-btn.active {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.3);
+}
+
+.theme-btn.dragging {
+  opacity: 0.3 !important;
+  transform: rotate(20deg) scale(0.9);
+}
+
+/* Drag ghost - follows cursor */
+#drag-ghost {
+  position: fixed;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1000;
+  transform: translate(-50%, -50%) rotate(20deg) scale(1.1);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  border: 2px solid #fff;
+  display: none;
+  transition: transform 0.1s ease-out;
+  overflow: hidden;
+}
+
+#drag-ghost .label-t,
+#drag-ghost .label-b {
+  position: absolute;
+  font-size: 9px;
+  font-weight: 600;
+  opacity: 0.5;
+  transform: rotate(-20deg);
+  top: 50%;
+  margin-top: -6px;
+}
+
+#drag-ghost .label-t { left: 4px; }
+#drag-ghost .label-b { right: 4px; }
+
+#drag-ghost.visible { display: block; }
+
+#drag-ghost.over-trash {
+  transform: translate(-50%, -50%) rotate(20deg) scale(0.8);
+  opacity: 0.6;
+}
+
+/* Trash zone */
+#trash-zone {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgba(200, 50, 50, 0.2);
+  border: 2px dashed rgba(200, 50, 50, 0.5);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  transition: all 0.3s;
+  z-index: 150;
+}
+
+#trash-zone.visible { display: flex; }
+
+#trash-zone.drag-over {
+  background: rgba(200, 50, 50, 0.5);
+  border-color: #c33;
+  transform: scale(1.15);
+  box-shadow: 0 0 20px rgba(200, 50, 50, 0.5);
+}
+
+/* Add theme button */
+#add-theme {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 1.5px dashed #666;
+  background: transparent;
+  color: #666;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s;
+}
+
+#add-theme:hover {
+  border-color: #999;
+  color: #999;
+  transform: scale(1.1);
+}
+
+/* ============================================
+   COLOR PICKER PANEL - Theme editor
+   ============================================ */
+#color-panel {
+  position: fixed;
+  top: 50px;
+  right: 10px;
+  background: #222;
+  border-radius: 8px;
+  padding: 16px;
+  z-index: 150;
+  display: none;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  min-width: 200px;
+}
+
+#color-panel.active { display: block; }
+
+#color-panel h3 {
+  color: #fff;
+  font-size: 14px;
+  margin-bottom: 12px;
+  font-weight: 500;
+}
+
+.color-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+  gap: 10px;
+}
+
+.color-row label {
+  color: #aaa;
+  font-size: 12px;
+  width: 80px;
+}
+
+.color-row input[type="color"] {
+  width: 40px;
+  height: 30px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  background: transparent;
+}
+
+.color-row input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.color-row input[type="color"]::-webkit-color-swatch {
+  border-radius: 4px;
+  border: 1px solid #444;
+}
+
+.panel-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.panel-btn {
+  flex: 1;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: all 0.2s;
+}
+
+.panel-btn.save { background: #2a6; color: #fff; }
+.panel-btn.save:hover { background: #3b7; }
+.panel-btn.delete { background: #a33; color: #fff; }
+.panel-btn.delete:hover { background: #b44; }
+.panel-btn.cancel { background: #444; color: #fff; }
+.panel-btn.cancel:hover { background: #555; }
+
+/* ============================================
+   COMMANDS PANEL - Custom LaTeX macros
+   ============================================ */
+#commands-panel {
+  position: fixed;
+  top: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #222;
+  border-radius: 8px;
+  padding: 16px;
+  z-index: 150;
+  display: none;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  width: 500px;
+  max-width: 90vw;
+}
+
+#commands-panel.active { display: block; }
+
+#commands-panel h3 {
+  color: #fff;
+  font-size: 14px;
+  margin-bottom: 12px;
+  font-weight: 500;
+}
+
+#commands-panel p {
+  color: #888;
+  font-size: 11px;
+  margin-bottom: 12px;
+}
+
+#commands-textarea {
+  width: 100%;
+  height: 200px;
+  background: #111;
+  color: #0f0;
+  font-family: 'Fira Code', 'Consolas', monospace;
+  font-size: 13px;
+  padding: 10px;
+  border: 1px solid #333;
+  border-radius: 4px;
+  resize: vertical;
+  outline: none;
+}
+
+#commands-textarea:focus { border-color: #555; }
+#commands-textarea::placeholder { color: #555; }
+
+/* ============================================
+   TOAST (small transient messages like "Copied!")
+   ============================================ */
+#toast.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 450;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(20, 20, 20, 0.9);
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 13px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  user-select: none;
+}
+
+#toast.hidden {
+  display: none;
+}
+
+/* ============================================
+   SELECTION OVERLAY - Area selection tool
+   ============================================ */
+#select-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  cursor: crosshair;
+  z-index: 200;
+  display: none;
+}
+
+#select-overlay.active { display: block; }
+
+#select-box {
+  position: absolute;
+  border: 2px dashed #fff;
+  background: rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+}
+
+#select-hint {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  font-size: 14px;
+  opacity: 0.6;
+  pointer-events: none;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: 6px;
+}
+
+

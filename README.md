@@ -16,9 +16,14 @@ A minimalistic, browser-based LaTeX equation renderer designed for creating pres
 
 ## 🚀 Quick Start
 
-1. **Download** `index.html`
-2. **Open** in any modern browser
-3. **Start typing** LaTeX equations!
+1. **Start a local server** (recommended; ES modules need it in most browsers):
+
+```bash
+make serve
+```
+
+2. Open `index.html` in your browser via `http://127.0.0.1:8000/`
+3. Start typing LaTeX equations
 
 Or use it online: [GitHub Pages](https://matibilkis.github.io/board-tex/)
 
@@ -27,9 +32,12 @@ Or use it online: [GitHub Pages](https://matibilkis.github.io/board-tex/)
 | Key | Action |
 |-----|--------|
 | `Tab` | Toggle LaTeX editor |
+| `Shift+Enter` | Cycle sessions (tabs) |
 | `S` | Enter area selection mode |
 | `C` | Open commands panel |
 | `Ctrl+1-9` | Switch between themes |
+| `Ctrl+Click` (in editor) | Scroll the board to the corresponding position |
+| `H` | Show help / shortcuts overlay |
 | `Esc` | Close any open panel |
 
 ## 📖 Usage Guide
@@ -86,6 +94,25 @@ Commands are automatically available in all your equations!
 
 The selection tool captures exactly what you see on screen with high resolution.
 
+### Quantum Circuits
+
+Board‑Tex supports **Quantikz-style circuit blocks rendered instantly in-browser** (for screenshot/copy).
+
+Write a Quantikz block like this:
+
+```text
+:::quantikz
+\begin{quantikz}
+\lstick{$|0\rangle$} & \gate{H} & \ctrl{1} & \qw \\
+\lstick{$|0\rangle$} & \qw      & \targ{}  & \qw
+\end{quantikz}
+:::
+```
+
+Supported Quantikz subset (for instant rendering): `\lstick`, `\gate`, `\ctrl`, `\targ`, `\qw`, `\swap`, `\targX`, `\meter`.
+
+Legacy (still supported): `:::circuit ... :::` uses the older opcode-style syntax.
+
 ## 🎨 Default Themes
 
 - **Dark** - White text on black background
@@ -113,7 +140,22 @@ All data is stored locally in your browser using `localStorage`:
 - **Math Rendering:** MathJax 3 (CHTML output)
 - **Image Capture:** dom-to-image-more
 - **Storage:** Browser localStorage API
-- **No build process** - Just open the HTML file!
+- **No build process** - Static files (HTML + CSS + JS modules)
+
+### Project structure (modular)
+
+- `index.html`: App shell (loads `css/app.css` + `js/app.js`)
+- `latex-slides.html`: Alternate entry point, same code
+- `css/app.css`: Styles
+- `js/app.js`: App bootstrap/wiring
+- `js/themes.js`: Themes + theme editor + drag-to-delete
+- `js/commands.js`: Custom LaTeX commands panel
+- `js/render.js`: MathJax rendering + content persistence
+- `js/selection.js`: Area selection + clipboard copy (PNG)
+- `js/shortcuts.js`: Keyboard shortcuts
+- `js/storage.js`: localStorage persistence
+- `js/config.js`: Defaults + storage keys
+- `js/utils.js`: Small utilities
 
 ## 📝 Example LaTeX
 
@@ -138,12 +180,19 @@ $$\frac{d}{dx}\left( x^n \right) = nx^{n-1}$$
 
 ## 🤝 Contributing
 
-Contributions welcome! This is a single-file application, so:
+Contributions welcome! The app is now split into modules, so:
 
 1. Fork the repository
-2. Make your changes to `index.html`
+2. Make your changes in `js/` / `css/` (keep `index.html` minimal)
 3. Test thoroughly
 4. Submit a pull request
+
+## ✅ To-do / Roadmap
+
+1. Add different sub-tabs keeping different sessions
+2. Fix the position of the board: when I write in LaTeX (using Tab), the board position moves towards its center. If the board grows with equations then one needs to scroll up and down, and this is very annoying
+3. Having an autocompletion tool
+4. Being able to include quantum circuits
 
 ## 📄 License
 
@@ -161,6 +210,7 @@ MIT License - feel free to use, modify, and distribute!
 - **Use custom commands** to speed up repetitive notation
 - **Create theme presets** for different presentation styles
 - **The editor auto-saves** - close and reopen, your work is still there!
+- **Onboarding**: On page load, an intro overlay appears and dismisses on first click/keypress (inspired by [`hydra.ojack.xyz`](https://hydra.ojack.xyz/)).
 
 ---
 

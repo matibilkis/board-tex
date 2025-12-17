@@ -1,0 +1,122 @@
+import { mustGetById } from './dom.js';
+
+function nextTitle(existing) {
+  const used = new Set(existing.map((s) => s.title));
+  let n = existing.length + 1;
+  while (used.has(`Session ${n}`)) n += 1;
+  return `Session ${n}`;
+}
+
+function newSession({ title, content }) {
+  return {
+    id: `s-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+    title,
+    content,
+  };
+}
+
+export function initSessions({ state, persist, renderer }) {
+  const container = mustGetById('sessions');
+
+  function getActive() {
+    return state.sessions.find((s) => s.id === state.activeSessionId) || state.sessions[0];
+  }
+
+  function setActive(id) {
+    const s = state.sessions.find((x) => x.id === id);
+    if (!s) return;
+    state.activeSessionId = id;
+    persist();
+    renderer.setEditorText(s.content);
+    renderTabs();
+  }
+
+  function addSession() {
+    const s = newSession({
+      title: nextTitle(state.sessions),
+      content: '',
+    });
+    state.sessions.push(s);
+    state.activeSessionId = s.id;
+    persist();
+    renderer.setEditorText(s.content);
+    renderTabs();
+  }
+
+  function closeSession(id) {
+    if (state.sessions.length <= 1) return;
+    const idx = state.sessions.findIndex((s) => s.id === id);
+    if (idx < 0) return;
+
+    const wasActive = state.activeSessionId === id;
+    state.sessions.splice(idx, 1);
+    if (wasActive) {
+      state.activeSessionId = state.sessions[Math.max(0, idx - 1)].id;
+      renderer.setEditorText(getActive().content);
+    }
+    persist();
+    renderTabs();
+  }
+
+  function nextSession() {
+    const idx = state.sessions.findIndex((s) => s.id === state.activeSessionId);
+    const nextIdx = idx < 0 ? 0 : (idx + 1) % state.sessions.length;
+    setActive(state.sessions[nextIdx].id);
+  }
+
+  function updateActiveContent(newContent) {
+    const s = getActive();
+    s.content = newContent;
+    persist();
+    // Don’t re-render tabs; content change shouldn’t affect UI.
+  }
+
+  function renderTabs() {
+    container.innerHTML = '';
+
+    state.sessions.forEach((s) => {
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = 'session-tab';
+      tab.classList.toggle('active', s.id === state.activeSessionId);
+      tab.textContent = s.title;
+      tab.addEventListener('click', () => setActive(s.id));
+
+      const close = document.createElement('span');
+      close.className = 'close';
+      close.textContent = '×';
+      close.title = 'Close session';
+      close.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closeSession(s.id);
+      });
+
+      tab.appendChild(close);
+      container.appendChild(tab);
+    });
+
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'session-add';
+    add.textContent = '+';
+    add.title = 'New session';
+    add.addEventListener('click', addSession);
+    container.appendChild(add);
+  }
+
+  // Initial render and load current session into editor.
+  renderTabs();
+  renderer.setEditorText(getActive().content);
+
+  return {
+    nextSession,
+    setActive,
+    addSession,
+    closeSession,
+    updateActiveContent,
+    getActive,
+  };
+}
+
+
