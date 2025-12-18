@@ -33,6 +33,8 @@ Or use it online: [GitHub Pages](https://matibilkis.github.io/board-tex/)
 |-----|--------|
 | `Tab` | Toggle LaTeX editor |
 | `Shift+Enter` | Cycle sessions (tabs) |
+| `L` | Open templates (quantum examples → creates a new session tab) |
+| `Ctrl+Shift+L` | Open templates even while typing (avoids browser-reserved `Ctrl+L`) |
 | `S` | Enter area selection mode |
 | `C` | Open commands panel |
 | `Ctrl+1-9` | Switch between themes |

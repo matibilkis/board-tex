@@ -31,16 +31,17 @@ export function initSessions({ state, persist, renderer }) {
     renderTabs();
   }
 
-  function addSession() {
+  function addSession({ title, content } = {}) {
     const s = newSession({
-      title: nextTitle(state.sessions),
-      content: '',
+      title: (title && String(title).trim()) ? String(title).trim() : nextTitle(state.sessions),
+      content: content ?? '',
     });
     state.sessions.push(s);
     state.activeSessionId = s.id;
     persist();
     renderer.setEditorText(s.content);
     renderTabs();
+    return s;
   }
 
   function closeSession(id) {
@@ -73,6 +74,14 @@ export function initSessions({ state, persist, renderer }) {
 
   function renderTabs() {
     container.innerHTML = '';
+
+    const templatesBtn = document.createElement('button');
+    templatesBtn.type = 'button';
+    templatesBtn.id = 'templates-btn';
+    templatesBtn.className = 'session-templates';
+    templatesBtn.title = 'Templates';
+    templatesBtn.textContent = 'Templates';
+    container.appendChild(templatesBtn);
 
     state.sessions.forEach((s) => {
       const tab = document.createElement('button');

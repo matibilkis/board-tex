@@ -16,7 +16,10 @@ export function initRenderer({ initialContent, onContentChanged, getCommandsBloc
     const latex = editor.value;
     output.innerHTML = renderMixedContent(latex, { includeCommandsBlockHtml: commands });
     // MathJax is loaded globally via script tag.
-    window.MathJax?.typesetPromise?.([output])?.catch((err) => console.log(err));
+    const mj = window.MathJax;
+    // Clear previous typesetting state for this element (important when we replace innerHTML).
+    mj?.typesetClear?.([output]);
+    mj?.typesetPromise?.([output])?.catch((err) => console.log(err));
   }
 
   function scheduleRender() {

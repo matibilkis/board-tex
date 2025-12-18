@@ -9,6 +9,7 @@ import { initCtrlClickNavigate } from './navigate.js';
 import { initOnboarding } from './onboarding.js';
 import { initToast } from './toast.js';
 import { initSessions } from './sessions.js';
+import { initTemplates } from './templates.js';
 import { loadAppState, persistAppState } from './storage.js';
 
 const defaults = {
@@ -62,6 +63,12 @@ const colorPanelEl = mustGetById('color-panel');
 
 const onboarding = initOnboarding({ toast });
 
+const templates = initTemplates({
+  sessions,
+  toast,
+  renderer,
+});
+
 initShortcuts({
   editor: renderer.editor,
   commands,
@@ -70,6 +77,7 @@ initShortcuts({
   colorPanelEl,
   onboarding,
   sessions,
+  templates,
 });
 
 initCtrlClickNavigate({

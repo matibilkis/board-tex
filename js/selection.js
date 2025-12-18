@@ -65,6 +65,14 @@ export function initSelection({ toast }) {
     overlay.classList.remove('active');
 
     try {
+      // Ensure MathJax has finished typesetting (important for circuit label overlays).
+      const mj = window.MathJax;
+      if (mj?.startup?.promise) await mj.startup.promise;
+      await mj?.typesetPromise?.([document.body]);
+
+      // Let layout/styles settle for a frame before snapshot.
+      await new Promise((r) => requestAnimationFrame(r));
+
       const scale = window.devicePixelRatio || 2;
       // dom-to-image-more is loaded globally via script tag.
       const dataUrl = await window.domtoimage.toPng(document.body, {

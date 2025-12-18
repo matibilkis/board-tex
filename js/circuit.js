@@ -28,32 +28,17 @@ function esc(s) {
 function stripMathDelims(s) {
   // Remove surrounding $...$ if present
   const t = String(s ?? '').trim();
+  if (t.startsWith('$$') && t.endsWith('$$') && t.length >= 4) return t.slice(2, -2).trim();
   if (t.startsWith('$') && t.endsWith('$') && t.length >= 2) return t.slice(1, -1).trim();
+  if (t.startsWith('\\(') && t.endsWith('\\)') && t.length >= 4) return t.slice(2, -2).trim();
   return t;
 }
 
-function latexToUnicodeLabel(s) {
-  // Minimal LaTeX-to-text conversion for common QM labels used in \lstick / \gate.
-  // Goal: avoid showing raw commands like "\rangle" in SVG text.
-  let t = stripMathDelims(s);
-
-  // Common bra/ket shortcuts
-  t = t.replaceAll(/\\ket\{([^}]*)\}/g, '|$1⟩');
-  t = t.replaceAll(/\\bra\{([^}]*)\}/g, '⟨$1|');
-  t = t.replaceAll(/\\braket\{([^}]*)\}\{([^}]*)\}/g, '⟨$1|$2⟩');
-
-  // Angle brackets
-  t = t.replaceAll(/\\langle/g, '⟨');
-  t = t.replaceAll(/\\rangle/g, '⟩');
-
-  // Remove spacing commands
-  t = t.replaceAll(/\\[,;:!]/g, '');
-  t = t.replaceAll(/\\ /g, ' ');
-
-  // Remove leftover braces
-  t = t.replaceAll('{', '').replaceAll('}', '');
-
-  return t.trim();
+function inlineMath(latex) {
+  const inner = stripMathDelims(latex);
+  if (!inner) return '';
+  // Use MathJax inline math delimiters.
+  return `\\(${inner}\\)`;
 }
 
 function parseCircuit(text) {
@@ -120,6 +105,32 @@ function parseQuantikzBlock(src) {
   // Accept either:
   // - raw content inside :::quantikz ... :::
   // - or full \begin{quantikz}...\end{quantikz}
+  function readBalancedBracesArg(str, braceStartIdx) {
+    // braceStartIdx must point to a '{'
+    if (braceStartIdx < 0 || str[braceStartIdx] !== '{') return null;
+    let depth = 0;
+    for (let i = braceStartIdx; i < str.length; i += 1) {
+      const ch = str[i];
+      if (ch === '{') depth += 1;
+      else if (ch === '}') depth -= 1;
+      if (depth === 0) {
+        return { arg: str.slice(braceStartIdx + 1, i), endIdx: i + 1 };
+      }
+    }
+    return null;
+  }
+
+  function findCommandArg(cell, cmd) {
+    // Finds \cmd{...} and returns { arg } (supports nested braces).
+    const needle = `${cmd}{`;
+    const idx = String(cell ?? '').indexOf(needle);
+    if (idx < 0) return null;
+    const braceStart = idx + cmd.length;
+    const parsed = readBalancedBracesArg(cell, braceStart);
+    if (!parsed) return null;
+    return { arg: parsed.arg, startIdx: idx, endIdx: parsed.endIdx };
+  }
+
   let text = String(src ?? '');
   text = text.replaceAll('\r\n', '\n');
 
@@ -153,9 +164,9 @@ function parseQuantikzBlock(src) {
   for (let q = 0; q < qubits; q += 1) {
     for (let c = 0; c < maxCols; c += 1) {
       const cell = padded[q][c];
-      const m = cell.match(/\\lstick\{([\s\S]*?)\}/);
+      const m = findCommandArg(cell, '\\lstick');
       if (m) {
-        labels[q] = latexToUnicodeLabel(m[1]);
+        labels[q] = m.arg;
         // replace cell with \qw to keep column alignment
         padded[q][c] = '\\qw';
         break;
@@ -202,9 +213,9 @@ function parseQuantikzBlock(src) {
         continue;
       }
 
-      const mGate = cell.match(/\\gate\{([\s\S]*?)\}/);
+      const mGate = findCommandArg(cell, '\\gate');
       if (mGate) {
-        gates.push({ q, label: latexToUnicodeLabel(mGate[1]) });
+        gates.push({ q, labelLatex: mGate.arg });
         continue;
       }
 
@@ -233,7 +244,15 @@ function parseQuantikzBlock(src) {
         steps.push({ op: 'CNOT', args: [ctrlQ, targetQ] });
         continue;
       }
-      const zGate = gates.find((g) => g.q === targetQ && g.label.toUpperCase() === 'Z');
+      const normalizeSimple = (s) =>
+        stripMathDelims(String(s ?? ''))
+          .replaceAll(/\\mathrm\{([\s\S]*?)\}/g, '$1')
+          .replaceAll('{', '')
+          .replaceAll('}', '')
+          .replaceAll(/\s+/g, '')
+          .trim()
+          .toUpperCase();
+      const zGate = gates.find((g) => g.q === targetQ && normalizeSimple(g.labelLatex) === 'Z');
       if (zGate) {
         steps.push({ op: 'CZ', args: [ctrlQ, targetQ] });
         continue;
@@ -242,9 +261,9 @@ function parseQuantikzBlock(src) {
 
     // 1-qubit gates
     for (const g of gates) {
-      const lbl = g.label.trim();
+      const lbl = String(g.labelLatex ?? '').trim();
       if (!lbl) continue;
-      steps.push({ op: lbl.toUpperCase(), args: [g.q] });
+      steps.push({ op: 'GATE', args: [g.q], labelLatex: lbl });
     }
 
     // Measurements
@@ -254,7 +273,7 @@ function parseQuantikzBlock(src) {
   return { qubits, steps, labels };
 }
 
-function renderCircuitSvg(circuit, opts = {}) {
+function renderCircuitHtml(circuit, opts = {}) {
   const hasLabels = Array.isArray(circuit.labels) && circuit.labels.some((x) => String(x || '').trim());
   const o = {
     ...DEFAULTS,
@@ -276,8 +295,13 @@ function renderCircuitSvg(circuit, opts = {}) {
   const colXs = Array.from({ length: cols }, (_, i) => o.leftPad + i * o.colSpacing + o.colSpacing / 2);
 
   const parts = [];
+  const labelParts = [];
+  const ox = -vbX;
+  const oy = -vbY;
+
+  parts.push(`<div class="circuit-wrap" style="width:${vbW}px;height:${vbH}px">`);
   parts.push(
-    `<svg class="circuit-svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" width="${vbW}" height="${vbH}" preserveAspectRatio="xMidYMid meet" overflow="visible" role="img" aria-label="Quantum circuit" xmlns="http://www.w3.org/2000/svg">`,
+    `<svg class="circuit-svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" width="${vbW}" height="${vbH}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Quantum circuit" xmlns="http://www.w3.org/2000/svg">`,
   );
 
   // Wires
@@ -287,15 +311,17 @@ function renderCircuitSvg(circuit, opts = {}) {
     );
   }
 
-  // Optional left labels (Quantikz-like)
+  // Optional left labels (Quantikz-like) as MathJax overlays
   if (hasLabels) {
     for (let i = 0; i < circuit.qubits; i += 1) {
-      const lbl = String(circuit.labels?.[i] ?? '').trim();
-      if (!lbl) continue;
-      parts.push(
-        `<text x="${o.leftPad - 16}" y="${wireYs[i] + o.wireLabelSize / 3}" text-anchor="end" font-size="${o.wireLabelSize}" fill="currentColor" font-family="Times New Roman, Times, serif">${esc(
-          lbl,
-        )}</text>`,
+      const lblLatex = String(circuit.labels?.[i] ?? '').trim();
+      if (!lblLatex) continue;
+      const html = inlineMath(lblLatex);
+      if (!html) continue;
+      const x = o.leftPad - 16;
+      const y = wireYs[i];
+      labelParts.push(
+        `<div class="circuit-label circuit-wire-label" style="left:${ox + x}px;top:${oy + y}px;transform:translate(-100%,-50%)">${html}</div>`,
       );
     }
   }
@@ -306,8 +332,8 @@ function renderCircuitSvg(circuit, opts = {}) {
     const op = step.op;
     const args = step.args;
 
-    // 1-qubit gate: OP q
-    if (['H', 'X', 'Y', 'Z', 'S', 'T', 'RX', 'RY', 'RZ', 'M', 'MEASURE'].includes(op)) {
+    // 1-qubit gate (LaTeX label overlay)
+    if (op === 'GATE' || op === 'MEASURE') {
       const q = args[0];
       if (!(q >= 0 && q < circuit.qubits)) return;
       const y = wireYs[q];
@@ -315,11 +341,13 @@ function renderCircuitSvg(circuit, opts = {}) {
       parts.push(
         `<rect class="gate" x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}" rx="8" fill="var(--board-bg)" stroke="currentColor" stroke-width="${o.strokeWidth}" />`,
       );
-      parts.push(
-        `<text x="${x}" y="${y + o.gateFontSize * 0.34}" text-anchor="middle" font-size="${o.gateFontSize}" fill="currentColor" font-family="Times New Roman, Times, serif" font-style="italic">${esc(
-          gateLabel(op),
-        )}</text>`,
-      );
+      const latex = op === 'MEASURE' ? 'M' : (step.labelLatex ?? '');
+      const html = inlineMath(latex);
+      if (html) {
+        labelParts.push(
+          `<div class="circuit-label circuit-gate-label" style="left:${ox + x}px;top:${oy + y}px;transform:translate(-50%,-50%)">${html}</div>`,
+        );
+      }
       return;
     }
 
@@ -340,8 +368,8 @@ function renderCircuitSvg(circuit, opts = {}) {
         parts.push(
           `<rect class="gate" x="${x - size / 2}" y="${y2 - size / 2}" width="${size}" height="${size}" rx="8" fill="var(--board-bg)" stroke="currentColor" stroke-width="${o.strokeWidth}" />`,
         );
-        parts.push(
-          `<text x="${x}" y="${y2 + o.gateFontSize * 0.34}" text-anchor="middle" font-size="${o.gateFontSize}" fill="currentColor" font-family="Times New Roman, Times, serif" font-style="italic">Z</text>`,
+        labelParts.push(
+          `<div class="circuit-label circuit-gate-label" style="left:${ox + x}px;top:${oy + y2}px;transform:translate(-50%,-50%)">\\(Z\\)</div>`,
         );
       } else {
         // target ⊕
@@ -384,15 +412,17 @@ function renderCircuitSvg(circuit, opts = {}) {
       parts.push(
         `<rect class="gate" x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}" rx="8" fill="var(--board-bg)" stroke="currentColor" stroke-width="${o.strokeWidth}" />`,
       );
-      parts.push(
-        `<text x="${x}" y="${y + o.gateFontSize * 0.34}" text-anchor="middle" font-size="${o.gateFontSize}" fill="currentColor" font-family="Times New Roman, Times, serif" font-style="italic">${esc(
+      labelParts.push(
+        `<div class="circuit-label circuit-gate-label" style="left:${ox + x}px;top:${oy + y}px;transform:translate(-50%,-50%)">${inlineMath(
           gateLabel(op),
-        )}</text>`,
+        )}</div>`,
       );
     }
   });
 
   parts.push(`</svg>`);
+  parts.push(`<div class="circuit-label-layer">${labelParts.join('')}</div>`);
+  parts.push(`</div>`);
   return parts.join('');
 }
 
@@ -415,7 +445,19 @@ export function renderMixedContent(rawText, { includeCommandsBlockHtml } = {}) {
     const block = m[2] ?? '';
     try {
       const circuit = kind === 'quantikz' ? parseQuantikzBlock(block) : parseCircuit(block);
-      out += `<div class="circuit-block">${renderCircuitSvg(circuit)}</div>`;
+      // Normalize legacy circuits to use LaTeX-labeled gates as well.
+      if (kind !== 'quantikz') {
+        circuit.steps = (circuit.steps ?? []).map((s) => {
+          const op = String(s.op ?? '').toUpperCase();
+          if (op === 'MEASURE' || op === 'M') return { op: 'MEASURE', args: s.args };
+          // Represent any 1-qubit op as a labeled gate.
+          if (Array.isArray(s.args) && s.args.length >= 1 && !['CNOT', 'CX', 'CZ', 'SWAP'].includes(op)) {
+            return { op: 'GATE', args: s.args, labelLatex: gateLabel(op) };
+          }
+          return s;
+        });
+      }
+      out += `<div class="circuit-block">${renderCircuitHtml(circuit)}</div>`;
     } catch (e) {
       out += renderErrorBox(e?.message ?? 'Invalid circuit');
     }

@@ -6,6 +6,7 @@ export function initShortcuts({
   colorPanelEl,
   onboarding,
   sessions,
+  templates,
 }) {
   function isTyping() {
     const active = document.activeElement;
@@ -49,8 +50,21 @@ export function initShortcuts({
         themes.closePanel();
       } else if (commands?.isOpen?.()) {
         commands.close();
+      } else if (templates?.isOpen?.()) {
+        templates.close();
       } else if (selection?.isOpen?.()) {
         selection.close();
+      }
+      return;
+    }
+
+    // Ctrl+Shift+L opens templates (works even while typing).
+    // Note: plain Ctrl+L is reserved by browsers (address bar), so avoid it.
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'l') {
+      if (templates?.toggle) {
+        e.preventDefault();
+        e.stopPropagation();
+        templates.toggle();
       }
       return;
     }
@@ -85,6 +99,15 @@ export function initShortcuts({
       e.preventDefault();
       e.stopPropagation();
       commands.open();
+    }
+
+    // L opens templates panel.
+    if (e.key.toLowerCase() === 'l' && !colorPanelEl?.classList.contains('active') && !commands?.isOpen?.()) {
+      if (templates?.open) {
+        e.preventDefault();
+        e.stopPropagation();
+        templates.open();
+      }
     }
   });
 }

@@ -123,13 +123,54 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 10px;
+  overflow-x: auto;
+  max-width: 100%;
 }
 
 .circuit-svg {
-  max-width: 100%;
+  /* Keep a stable pixel coordinate space so MathJax overlays align perfectly. */
+  max-width: none;
   height: auto;
   display: block;
   overflow: visible;
+  position: relative;
+  z-index: 1;
+}
+
+.circuit-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  /* Ensure SVG strokes and MathJax labels share the same foreground color. */
+  color: var(--board-fg);
+}
+
+.circuit-label-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--board-fg);
+  z-index: 2;
+}
+
+.circuit-label {
+  position: absolute;
+  color: inherit;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+/* MathJax v3 uses <mjx-container>. Ensure it inherits board fg inside circuit overlays. */
+.circuit-label-layer mjx-container {
+  color: inherit !important;
+}
+
+.circuit-wire-label {
+  font-size: 22px;
+}
+
+.circuit-gate-label {
+  font-size: 26px;
 }
 
 .circuit-error {
@@ -191,14 +232,36 @@ body {
   gap: 6px;
   align-items: center;
   z-index: 120;
-  opacity: 0.7;
+  opacity: 0;
   transition: opacity 0.2s;
   max-width: calc(100vw - 140px); /* leave room for themes on the right */
   overflow: auto hidden;
   padding-bottom: 2px;
 }
 
-#sessions:hover { opacity: 1; }
+#sessions:hover,
+#sessions:focus-within { opacity: 1; }
+
+.session-templates {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px; /* slightly rectangular vs pill */
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.94);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.session-templates:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.32);
+}
 
 .session-tab {
   display: inline-flex;
@@ -513,6 +576,76 @@ body {
 
 #commands-textarea:focus { border-color: #555; }
 #commands-textarea::placeholder { color: #555; }
+
+/* ============================================
+   TEMPLATES PANEL - Predefined snippets (Quantum)
+   ============================================ */
+#templates-panel {
+  position: fixed;
+  top: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #222;
+  border-radius: 8px;
+  padding: 16px;
+  z-index: 150;
+  display: none;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  width: 680px;
+  max-width: 92vw;
+  max-height: min(70vh, 720px);
+  overflow: auto;
+}
+
+#templates-panel.active { display: block; }
+
+#templates-panel h3 {
+  color: #fff;
+  font-size: 14px;
+  margin-bottom: 10px;
+  font-weight: 500;
+}
+
+#templates-panel p {
+  color: #888;
+  font-size: 11px;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
+#templates-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.template-item {
+  text-align: left;
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.template-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.template-title {
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 4px;
+}
+
+.template-desc {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.68);
+  line-height: 1.35;
+}
 
 /* ============================================
    TOAST (small transient messages like "Copied!")

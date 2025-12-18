@@ -24,6 +24,7 @@
           <li><kbd>Tab</kbd> toggle editor</li>
           <li><kbd>S</kbd> selection mode → drag to copy PNG</li>
           <li><kbd>C</kbd> commands panel (\newcommand)</li>
+          <li>Templates: quantum examples → creates a new session</li>
           <li><kbd>Ctrl</kbd>+<kbd>1</kbd>…<kbd>9</kbd> switch themes</li>
           <li><kbd>Right‑click</kbd> a theme to edit; drag to 🗑️ to delete</li>
           <li><kbd>Ctrl</kbd>+<kbd>Click</kbd> inside the editor to scroll the board to that position</li>
@@ -77,6 +78,17 @@
         </button>
         <button class="panel-btn save" id="commands-save" type="button">
           Save &amp; Apply
+        </button>
+      </div>
+    </div>
+
+    <div id="templates-panel">
+      <h3>Templates (Quantum)</h3>
+      <p>Pick a template to create a new session tab prefilled with the content.</p>
+      <div id="templates-list"></div>
+      <div class="panel-buttons">
+        <button class="panel-btn cancel" id="templates-close" type="button">
+          Close
         </button>
       </div>
     </div>
