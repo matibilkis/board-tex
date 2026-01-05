@@ -232,15 +232,55 @@ body {
   gap: 6px;
   align-items: center;
   z-index: 120;
-  opacity: 0;
   transition: opacity 0.2s;
   max-width: calc(100vw - 140px); /* leave room for themes on the right */
   overflow: auto hidden;
   padding-bottom: 2px;
+  /* Make the session bar readable even on light themes: use theme-inverted colors. */
+  --session-bg: var(--board-fg);
+  --session-fg: var(--board-bg);
+  color: var(--session-fg);
 }
 
+/* Collapsed by default: only show the handle so it's always discoverable. */
+#sessions:not(.expanded) { opacity: 1; max-width: none; overflow: visible; padding: 0; background: transparent; box-shadow: none; }
+#sessions:not(.expanded) .session-templates,
+#sessions:not(.expanded) .session-tab,
+#sessions:not(.expanded) .session-add { display: none; }
+
+/* Expanded on hover/focus or when pinned via .expanded */
 #sessions:hover,
-#sessions:focus-within { opacity: 1; }
+#sessions:focus-within,
+#sessions.expanded {
+  background: var(--session-bg);
+  color: var(--session-fg);
+  padding: 6px;
+  border-radius: 14px;
+  box-shadow: 0 8px 26px rgba(0,0,0,0.25);
+  max-width: calc(100vw - 140px);
+  overflow: auto hidden;
+}
+
+.sessions-handle {
+  width: 34px;
+  height: 30px;
+  border-radius: 12px;
+  border: 1px solid var(--session-bg);
+  background: var(--session-bg);
+  color: var(--session-fg);
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+.sessions-handle:hover {
+  filter: brightness(1.05);
+}
 
 .session-templates {
   display: inline-flex;
@@ -248,9 +288,9 @@ body {
   gap: 8px;
   padding: 6px 10px;
   border-radius: 10px; /* slightly rectangular vs pill */
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.10);
-  color: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--session-fg);
+  background: transparent;
+  color: var(--session-fg);
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
@@ -259,8 +299,8 @@ body {
 }
 
 .session-templates:hover {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.32);
+  background: var(--session-fg);
+  color: var(--session-bg);
 }
 
 .session-tab {
@@ -269,9 +309,9 @@ body {
   gap: 8px;
   padding: 6px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--session-fg);
+  background: transparent;
+  color: var(--session-fg);
   font-size: 12px;
   cursor: pointer;
   user-select: none;
@@ -279,8 +319,8 @@ body {
 }
 
 .session-tab.active {
-  border-color: rgba(255, 255, 255, 0.34);
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--session-fg);
+  color: var(--session-bg);
 }
 
 .session-tab .close {
@@ -290,31 +330,33 @@ body {
   width: 18px;
   height: 18px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(0, 0, 0, 0.2);
-  color: rgba(255, 255, 255, 0.9);
+  border: 1px solid currentColor;
+  background: transparent;
+  color: currentColor;
   font-size: 12px;
   line-height: 1;
 }
 
 .session-tab .close:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: currentColor;
+  color: var(--session-bg);
 }
 
 .session-add {
   width: 28px;
   height: 28px;
   border-radius: 999px;
-  border: 1px dashed rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.92);
+  border: 1px dashed var(--session-fg);
+  background: transparent;
+  color: var(--session-fg);
   cursor: pointer;
   font-size: 16px;
   line-height: 1;
 }
 
 .session-add:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--session-fg);
+  color: var(--session-bg);
 }
 
 #themes:hover { opacity: 1; }
@@ -612,6 +654,33 @@ body {
   margin-bottom: 12px;
   line-height: 1.4;
 }
+
+.templates-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.templates-row label {
+  color: #aaa;
+  font-size: 12px;
+}
+
+.templates-row input[type="text"] {
+  width: 100%;
+  background: #111;
+  color: #0f0;
+  font-family: 'Fira Code', 'Consolas', monospace;
+  font-size: 13px;
+  padding: 10px;
+  border: 1px solid #333;
+  border-radius: 8px;
+  outline: none;
+}
+
+.templates-row input[type="text"]:focus { border-color: #555; }
+.templates-row input[type="text"]::placeholder { color: #555; }
 
 #templates-list {
   display: grid;

@@ -59,6 +59,18 @@ export function initSessions({ state, persist, renderer }) {
     renderTabs();
   }
 
+  function renameSession(id) {
+    const s = state.sessions.find((x) => x.id === id);
+    if (!s) return;
+    const next = window.prompt('Session name:', s.title);
+    if (next == null) return; // cancelled
+    const t = String(next).trim();
+    if (!t) return;
+    s.title = t;
+    persist();
+    renderTabs();
+  }
+
   function nextSession() {
     const idx = state.sessions.findIndex((s) => s.id === state.activeSessionId);
     const nextIdx = idx < 0 ? 0 : (idx + 1) % state.sessions.length;
@@ -75,6 +87,18 @@ export function initSessions({ state, persist, renderer }) {
   function renderTabs() {
     container.innerHTML = '';
 
+    const handle = document.createElement('button');
+    handle.type = 'button';
+    handle.className = 'sessions-handle';
+    handle.title = 'Sessions';
+    handle.textContent = '≡';
+    handle.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      container.classList.toggle('expanded');
+    });
+    container.appendChild(handle);
+
     const templatesBtn = document.createElement('button');
     templatesBtn.type = 'button';
     templatesBtn.id = 'templates-btn';
@@ -90,6 +114,11 @@ export function initSessions({ state, persist, renderer }) {
       tab.classList.toggle('active', s.id === state.activeSessionId);
       tab.textContent = s.title;
       tab.addEventListener('click', () => setActive(s.id));
+      tab.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        renameSession(s.id);
+      });
 
       const close = document.createElement('span');
       close.className = 'close';

@@ -14,6 +14,22 @@ A minimalistic, browser-based LaTeX equation renderer designed for creating pres
 - **Keyboard-Driven** - Fast workflow with keyboard shortcuts
 - **Zero Dependencies** - Single HTML file, works offline
 
+## 🎬 Live Demo
+
+<div align="center">
+
+### Watch Board-Tex in Action
+
+[![Board-Tex Live Demo](https://img.shields.io/badge/▶️-Watch%20Live%20Demo-red?style=for-the-badge)](https://youtube.com/watch?v=YOUR_VIDEO_ID)
+
+*See Board-Tex in action: live LaTeX rendering, theme switching, area selection, and more!*
+
+</div>
+
+> **💡 Built with Agentic AI**: This project was developed through an iterative, collaborative workflow using AI coding assistants. The development process showcased modern **"vibe-coding"** techniques—rapid prototyping, real-time iteration, and seamless human-AI collaboration. Features were built together, refined through conversation, and evolved organically from concept to production-ready code. This demonstrates the power of agentic AI in accelerating development while maintaining code quality and architectural clarity.
+>
+> *Note: Replace `YOUR_VIDEO_ID` in the badge above with your actual YouTube video ID once you've uploaded your demo video.*
+
 ## 🚀 Quick Start
 
 1. **Start a local server** (recommended; ES modules need it in most browsers):
@@ -204,7 +220,18 @@ MIT License - feel free to use, modify, and distribute!
 
 - [MathJax](https://www.mathjax.org/) - Beautiful math rendering
 - [dom-to-image-more](https://github.com/1904labs/dom-to-image-more) - High-quality image capture
-- **Claude (Anthropic)** - Code implementation and technical development assistance
+- **Claude (Anthropic)** - Collaborative development partner and agentic AI assistant throughout the entire build process
+
+### 🤖 About the Development Process
+
+This project exemplifies modern **agentic AI-assisted development**. Built through an iterative, conversational workflow where:
+
+- **Rapid iteration** - Features were prototyped, refined, and deployed in real-time collaboration
+- **Vibe-coding** - Natural, fluid development process combining human intuition with AI capabilities
+- **Modular architecture** - Clean, maintainable code structure emerged organically through collaborative design
+- **Zero to production** - From initial concept to feature-complete application, all built together
+
+The result is a polished, production-ready tool that showcases what's possible when developers and AI work as true partners in the coding process.
 
 ## 💡 Tips
 
