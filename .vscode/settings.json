@@ -1,0 +1,34 @@
+{
+  // Disable LaTeX linting warnings for quantikz commands
+  "latex-workshop.linting.chktex.enabled": false,
+  "latex-workshop.linting.lacheck.enabled": false,
+  
+  // If using LaTeX Workshop extension, ignore quantikz-specific commands
+  "latex-workshop.latex.recipes": [],
+  
+  // File associations for better syntax highlighting
+  "files.associations": {
+    "*.tex": "latex",
+    "*.latex": "latex"
+  },
+  
+  // Disable spellcheck for LaTeX files
+  "cSpell.enabled": false,
+  "[latex]": {
+    "editor.wordBasedSuggestions": false,
+    "editor.quickSuggestions": {
+      "other": false,
+      "comments": false,
+      "strings": false
+    }
+  },
+  
+  // For HTML files with LaTeX content
+  "[html]": {
+    "editor.wordBasedSuggestions": false
+  },
+  
+  // Disable validation for custom LaTeX commands
+  "latex-workshop.linting.textidv.enabled": false
+}
+
