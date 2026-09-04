@@ -2,6 +2,7 @@ import { DEFAULT_COMMANDS, DEFAULT_EQUATION, DEFAULT_THEMES } from './config.js'
 import { mustGetById } from './dom.js';
 import { initCommands } from './commands.js';
 import { initRenderer } from './render.js';
+import { initEquationCopy } from './equationCopy.js';
 import { initSelection } from './selection.js';
 import { initShortcuts } from './shortcuts.js';
 import { initThemes } from './themes.js';
@@ -30,13 +31,19 @@ const commands = initCommands({
   onCommandsChanged: () => renderer?.renderNow?.(),
 });
 
+const toast = initToast();
+
+const equationCopy = initEquationCopy({
+  output: mustGetById('output'),
+  toast,
+});
+
 renderer = initRenderer({
   initialContent: state.sessions?.find((s) => s.id === state.activeSessionId)?.content ?? '',
   onContentChanged: null,
   getCommandsBlock: () => commands.getCommandsBlock(),
+  onRendered: () => equationCopy.refresh(),
 });
-
-const toast = initToast();
 
 const selection = initSelection({
   toast,

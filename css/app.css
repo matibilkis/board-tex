@@ -772,4 +772,38 @@ body {
   border-radius: 6px;
 }
 
+/* ============================================
+   EQUATION COPY BUTTON - hover icon on display math
+   ============================================ */
+.eq-wrap {
+  position: relative;
+}
+
+.eq-copy-btn {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: rgba(128, 128, 128, 0.18);
+  color: currentColor;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+.eq-wrap:hover .eq-copy-btn {
+  opacity: 1;
+}
+
+.eq-copy-btn:hover {
+  background: rgba(128, 128, 128, 0.32);
+}
+
 

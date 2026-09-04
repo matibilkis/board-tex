@@ -2,7 +2,7 @@ import { DEFAULT_EQUATION } from './config.js';
 import { mustGetById } from './dom.js';
 import { renderMixedContent } from './circuit.js';
 
-export function initRenderer({ initialContent, onContentChanged, getCommandsBlock }) {
+export function initRenderer({ initialContent, onContentChanged, getCommandsBlock, onRendered }) {
   const editor = mustGetById('editor');
   const output = mustGetById('output');
 
@@ -19,7 +19,8 @@ export function initRenderer({ initialContent, onContentChanged, getCommandsBloc
     const mj = window.MathJax;
     // Clear previous typesetting state for this element (important when we replace innerHTML).
     mj?.typesetClear?.([output]);
-    mj?.typesetPromise?.([output])?.catch((err) => console.log(err));
+    const typeset = mj?.typesetPromise?.([output]) ?? Promise.resolve();
+    typeset.catch((err) => console.log(err)).then(() => onRendered?.());
   }
 
   function scheduleRender() {
