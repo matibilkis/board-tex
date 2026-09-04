@@ -1,6 +1,5 @@
 import { getBrightness } from './utils.js';
 
-// Meter symbol version: 2024-01 - traditional curved arrow
 const DEFAULTS = {
   // Tuned to match Quantikz-like aesthetics (thicker strokes, more spacing)
   wireSpacing: 56,
@@ -42,110 +41,6 @@ function inlineMath(latex) {
   if (!inner) return '';
   // Use MathJax inline math delimiters.
   return `\\(${inner}\\)`;
-}
-
-function estimateGateWidth(latex, baseSize) {
-  // Estimate gate width needed for LaTeX label
-  // Single letters keep baseSize, longer text shrinks to fit exactly
-  const inner = stripMathDelims(latex);
-  if (!inner) return baseSize;
-  
-  // Count effective character width, accounting for visual width differences
-  let charCount = 0;
-  let hasSubscript = false;
-  
-  // Process character by character, accounting for special patterns
-  let i = 0;
-  while (i < inner.length) {
-    // Check for subscript pattern _{...} (with braces)
-    if (i < inner.length - 1 && inner[i] === '_' && inner[i + 1] === '{') {
-      hasSubscript = true;
-      // Count the subscript content (find closing brace)
-      let j = i + 2;
-      let depth = 1;
-      let subscriptContent = '';
-      while (j < inner.length && depth > 0) {
-        if (inner[j] === '{') depth++;
-        else if (inner[j] === '}') depth--;
-        else if (depth === 1) subscriptContent += inner[j];
-        j++;
-      }
-      // Count subscript characters - subscripts are smaller so take less space
-      for (let k = 0; k < subscriptContent.length; k++) {
-        if (/[α-ωΑ-Ωθφπ∑∫]/.test(subscriptContent[k])) {
-          charCount += 0.7; // Greek in subscript
-        } else {
-          charCount += 0.5; // Regular char in subscript (smaller)
-        }
-      }
-      charCount += 0.3; // Base width for subscript notation
-      i = j;
-      continue;
-    }
-    
-    // Check for subscript pattern _x (without braces, single char)
-    if (i < inner.length && inner[i] === '_' && i + 1 < inner.length && inner[i + 1] !== '{') {
-      hasSubscript = true;
-      // Count the subscripted character - subscripts are smaller so take less space
-      const subChar = inner[i + 1];
-      if (/[α-ωΑ-Ωθφπ∑∫]/.test(subChar)) {
-        charCount += 0.7; // Greek in subscript
-      } else {
-        charCount += 0.5; // Regular char in subscript (smaller)
-      }
-      charCount += 0.3; // Base width for subscript notation
-      i += 2;
-      continue;
-    }
-    
-    // Check for superscript pattern ^{...}
-    if (i < inner.length - 1 && inner[i] === '^' && inner[i + 1] === '{') {
-      let j = i + 2;
-      let depth = 1;
-      while (j < inner.length && depth > 0) {
-        if (inner[j] === '{') depth++;
-        if (inner[j] === '}') depth--;
-        j++;
-      }
-      charCount += 1.5; // Superscript pattern adds width
-      i = j;
-      continue;
-    }
-    
-    // Check for \frac
-    if (inner.slice(i, i + 5) === '\\frac') {
-      charCount += 8; // Fraction takes significant space
-      i += 5;
-      continue;
-    }
-    
-    // Greek letters are wider
-    if (/[α-ωΑ-Ωθφπ∑∫]/.test(inner[i])) {
-      charCount += 1.2;
-    }
-    // Parentheses add slight width
-    else if (/[()]/.test(inner[i])) {
-      charCount += 1.0;
-    }
-    // Regular character
-    else {
-      charCount += 1.0;
-    }
-    i++;
-  }
-  
-  // For single letters, keep the base size
-  if (charCount <= 1 && !hasSubscript && !inner.match(/[_{^]/)) {
-    return baseSize;
-  }
-  
-  // Estimate width: ~10-12px per character at gateFontSize (26px)
-  // More accurate for longer labels
-  const estimatedWidth = charCount * 10.5;
-  // Always use minimal padding for tight fit on all gates
-  const padding = 0; // No padding - tight fit for all gates
-  // Longer text shrinks to fit exactly
-  return estimatedWidth + padding * 2;
 }
 
 function parseCircuit(text) {
@@ -326,7 +221,7 @@ function parseQuantikzBlock(src) {
         continue;
       }
 
-      if (cell.match(/\\meter(D)?\{\}/)) {
+      if (cell.match(/\\meter\{\}/)) {
         meters.push(q);
         continue;
       }
@@ -388,33 +283,7 @@ function renderCircuitHtml(circuit, opts = {}) {
     ...opts,
   };
   const cols = circuit.steps.length;
-  
-  // Pre-calculate gate widths to adjust spacing
-  const gateWidths = circuit.steps.map((step) => {
-    if (step.op === 'GATE' && step.labelLatex) {
-      return estimateGateWidth(step.labelLatex, o.gateSize);
-    }
-    if (step.op === 'MEASURE') {
-      return o.gateSize; // Measurement gates are standard size
-    }
-    // For 2-qubit gates (CNOT, CZ, SWAP), use standard spacing
-    return o.gateSize;
-  });
-  
-  // Calculate column positions with spacing that accommodates gate widths
-  // Add extra spacing between columns to show wire segments
-  const minWireGap = 16; // Minimum wire visible between gates
-  const wireBeforeFirstGate = 20; // Wire visible before first gate
-  const colXs = [];
-  let currentX = o.leftPad + wireBeforeFirstGate;
-  for (let col = 0; col < cols; col += 1) {
-    const gateW = gateWidths[col];
-    colXs.push(currentX + gateW / 2);
-    // Next column starts after this gate + wire gap
-    currentX += gateW + minWireGap;
-  }
-  
-  const width = currentX + o.rightPad;
+  const width = o.leftPad + cols * o.colSpacing + o.rightPad;
   const height = o.topPad + (circuit.qubits - 1) * o.wireSpacing + o.bottomPad;
 
   // Add margin so thick strokes never get clipped by the SVG viewport.
@@ -425,6 +294,7 @@ function renderCircuitHtml(circuit, opts = {}) {
   const vbH = height + 2 * m;
 
   const wireYs = Array.from({ length: circuit.qubits }, (_, i) => o.topPad + i * o.wireSpacing);
+  const colXs = Array.from({ length: cols }, (_, i) => o.leftPad + i * o.colSpacing + o.colSpacing / 2);
 
   const parts = [];
   const labelParts = [];
@@ -436,63 +306,11 @@ function renderCircuitHtml(circuit, opts = {}) {
     `<svg class="circuit-svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" width="${vbW}" height="${vbH}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Quantum circuit" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">`,
   );
 
-  // Find the last measurement gate for each qubit to stop wires there
-  const lastMeasureCol = Array.from({ length: circuit.qubits }, () => -1);
-  circuit.steps.forEach((step, col) => {
-    if (step.op === 'MEASURE' && step.args && step.args.length > 0) {
-      const q = step.args[0];
-      if (q >= 0 && q < circuit.qubits) {
-        lastMeasureCol[q] = col;
-      }
-    }
-  });
-
-  // Draw wire segments between gates (not through them)
-  for (let q = 0; q < circuit.qubits; q += 1) {
-    const y = wireYs[q];
-    const measureCol = lastMeasureCol[q];
-    
-    // Draw wire from start to first gate (ensuring wire is visible before gate)
-    if (cols > 0) {
-      const firstGateX = colXs[0];
-      const firstGateW = gateWidths[0];
-      const wireBeforeFirst = firstGateX - firstGateW / 2;
-      // Ensure there's visible wire before the first gate
-      if (wireBeforeFirst > o.leftPad) {
-        parts.push(
-          `<line x1="${o.leftPad}" y1="${y}" x2="${wireBeforeFirst}" y2="${y}" stroke="currentColor" stroke-width="${o.strokeWidth}" />`,
-        );
-      }
-    }
-    
-    // Draw wire segments between gates
-    for (let col = 0; col < cols - 1; col += 1) {
-      const currentGateX = colXs[col];
-      const currentGateW = gateWidths[col];
-      const nextGateX = colXs[col + 1];
-      const nextGateW = gateWidths[col + 1];
-      
-      // Skip if this is a measurement gate (wire stops there)
-      if (measureCol >= 0 && col >= measureCol) continue;
-      
-      const wireStartX = currentGateX + currentGateW / 2;
-      const wireEndX = nextGateX - nextGateW / 2;
-      parts.push(
-        `<line x1="${wireStartX}" y1="${y}" x2="${wireEndX}" y2="${y}" stroke="currentColor" stroke-width="${o.strokeWidth}" />`,
-      );
-    }
-    
-    // Draw wire after last gate (unless it's a measurement)
-    if (cols > 0 && (measureCol < 0 || measureCol >= cols - 1)) {
-      const lastGateX = colXs[cols - 1];
-      const lastGateW = gateWidths[cols - 1];
-      // Only draw if not a measurement gate
-      if (measureCol < 0 || measureCol >= cols) {
-        parts.push(
-          `<line x1="${lastGateX + lastGateW / 2}" y1="${y}" x2="${width - o.rightPad}" y2="${y}" stroke="currentColor" stroke-width="${o.strokeWidth}" />`,
-        );
-      }
-    }
+  // Wires
+  for (const y of wireYs) {
+    parts.push(
+      `<line x1="${o.leftPad}" y1="${y}" x2="${width - o.rightPad}" y2="${y}" stroke="currentColor" stroke-width="${o.strokeWidth}" />`,
+    );
   }
 
   // Optional left labels (Quantikz-like) as MathJax overlays
@@ -522,57 +340,40 @@ function renderCircuitHtml(circuit, opts = {}) {
       if (!(q >= 0 && q < circuit.qubits)) return;
       const y = wireYs[q];
       const size = o.gateSize;
+      parts.push(
+        `<rect class="gate" x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}" rx="8" fill="var(--board-bg)" stroke="currentColor" stroke-width="${o.strokeWidth}" />`,
+      );
       
       if (op === 'MEASURE') {
-        // Render measurement gate with measurement.png image
-        const q = args[0];
-        if (!(q >= 0 && q < circuit.qubits)) return;
-        const y = wireYs[q];
-        const size = o.gateSize;
-        const gateWidth = gateWidths[col];
-        // Draw gate box
-        parts.push(
-          `<rect class="gate" x="${x - gateWidth / 2}" y="${y - size / 2}" width="${gateWidth}" height="${size}" rx="8" fill="var(--board-bg)" stroke="currentColor" stroke-width="${o.strokeWidth}" />`,
-        );
-        // Determine if background is dark to choose appropriate image
+        // Use measurement image instead of text
+        // Detect dark mode by checking background brightness
         const bgColor = getComputedStyle(document.documentElement).getPropertyValue('--board-bg').trim();
-        let isDark = true; // Default to dark
+        let isDark = false;
         if (bgColor) {
-          // Convert rgb/rgba to hex if needed, or use hex directly
-          let hexColor = bgColor;
-          const rgbMatch = bgColor.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-          if (rgbMatch) {
-            const r = Number.parseInt(rgbMatch[1], 10).toString(16).padStart(2, '0');
-            const g = Number.parseInt(rgbMatch[2], 10).toString(16).padStart(2, '0');
-            const b = Number.parseInt(rgbMatch[3], 10).toString(16).padStart(2, '0');
-            hexColor = `#${r}${g}${b}`;
+          // Convert rgb/rgba to hex if needed
+          let hex = bgColor;
+          if (bgColor.startsWith('rgb')) {
+            const rgbMatch = bgColor.match(/\d+/g);
+            if (rgbMatch && rgbMatch.length >= 3) {
+              const r = Number.parseInt(rgbMatch[0], 10).toString(16).padStart(2, '0');
+              const g = Number.parseInt(rgbMatch[1], 10).toString(16).padStart(2, '0');
+              const b = Number.parseInt(rgbMatch[2], 10).toString(16).padStart(2, '0');
+              hex = `#${r}${g}${b}`;
+            }
           }
-          // Ensure it starts with # for getBrightness
-          if (!hexColor.startsWith('#')) {
-            hexColor = '#' + hexColor;
+          if (hex.startsWith('#')) {
+            const brightness = getBrightness(hex);
+            isDark = brightness < 128;
           }
-          isDark = getBrightness(hexColor) < 128;
         }
-        const measurementImage = isDark ? './measurement_dark.png' : './measurement.png';
-        // Draw measurement image (meter symbol with arrow)
-        // Size the image to fit nicely in the gate box
-        const imgSize = size * 0.7; // Use 70% of gate size for the image
-        const imgX = x - imgSize / 2;
-        const imgY = y - imgSize / 2;
-        // Use both href and xlink:href for maximum compatibility
+        const imageName = isDark ? 'measurement_dark.png' : 'measurement.png';
+        const imageSize = size * 0.8; // Slightly smaller than gate box
         parts.push(
-          `<image href="${measurementImage}" xlink:href="${measurementImage}" x="${imgX}" y="${imgY}" width="${imgSize}" height="${imgSize}" preserveAspectRatio="xMidYMid meet" />`,
+          `<image xlink:href="${imageName}" x="${x - imageSize / 2}" y="${y - imageSize / 2}" width="${imageSize}" height="${imageSize}" />`,
         );
-        return;
       } else {
         // Regular gate with LaTeX label
         const latex = step.labelLatex ?? '';
-        // Use pre-calculated gate width
-        const gateWidth = gateWidths[col];
-        const gateLeft = x - gateWidth / 2;
-        parts.push(
-          `<rect class="gate" x="${gateLeft}" y="${y - size / 2}" width="${gateWidth}" height="${size}" rx="8" fill="var(--board-bg)" stroke="currentColor" stroke-width="${o.strokeWidth}" />`,
-        );
         const html = inlineMath(latex);
         if (html) {
           labelParts.push(

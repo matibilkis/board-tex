@@ -232,8 +232,6 @@ body {
   gap: 6px;
   align-items: center;
   z-index: 120;
-  /* Keep a subtle "hint" visible so the bar is discoverable even on white boards. */
-  opacity: 0.12;
   transition: opacity 0.2s;
   max-width: calc(100vw - 140px); /* leave room for themes on the right */
   overflow: auto hidden;
@@ -241,15 +239,48 @@ body {
   /* Make the session bar readable even on light themes: use theme-inverted colors. */
   --session-bg: var(--board-fg);
   --session-fg: var(--board-bg);
+  color: var(--session-fg);
+}
+
+/* Collapsed by default: only show the handle so it's always discoverable. */
+#sessions:not(.expanded) { opacity: 1; max-width: none; overflow: visible; padding: 0; background: transparent; box-shadow: none; }
+#sessions:not(.expanded) .session-templates,
+#sessions:not(.expanded) .session-tab,
+#sessions:not(.expanded) .session-add { display: none; }
+
+/* Expanded on hover/focus or when pinned via .expanded */
+#sessions:hover,
+#sessions:focus-within,
+#sessions.expanded {
   background: var(--session-bg);
   color: var(--session-fg);
   padding: 6px;
   border-radius: 14px;
   box-shadow: 0 8px 26px rgba(0,0,0,0.25);
+  max-width: calc(100vw - 140px);
+  overflow: auto hidden;
 }
 
-#sessions:hover,
-#sessions:focus-within { opacity: 1; }
+.sessions-handle {
+  width: 34px;
+  height: 30px;
+  border-radius: 12px;
+  border: 1px solid var(--session-bg);
+  background: var(--session-bg);
+  color: var(--session-fg);
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+.sessions-handle:hover {
+  filter: brightness(1.05);
+}
 
 .session-templates {
   display: inline-flex;
